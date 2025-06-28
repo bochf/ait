@@ -52,7 +52,7 @@ class CandidatePath:
 
     def __init__(self, coverage: int = -1, path: 'Optional[list[int]]' = None):
         self._coverage = coverage  # number of unvisited nodes are covered by the path
-        self._path = path or []  # the sequence of vertice
+        self._path = path or []  # the sequence of vertices
         self._length = (
             len(path) if path else -1
         )  # length of the path, -1 if path is None
@@ -91,7 +91,7 @@ class NodeCover(Strategy):
     """
     DFS based directed graph traversal
     Start from a initial state to visit other states in the graph as many as
-    possible using Depth-First-Search algorithm. Startover from the initial
+    possible using Depth-First-Search algorithm. Start from the initial
     state again if one simple path finished and there are uncovered states.
     """
 
@@ -153,7 +153,7 @@ class NodeCover(Strategy):
 
         :param vid: the index of the start vertex
         :type vid: int
-        :return: all the simple paths represent in list of sequence of vertice,
+        :return: all the simple paths represent in list of sequence of vertices,
                  sorted in length of path
         :rtype: list[list[int]]
         """
@@ -173,7 +173,7 @@ class NodeCover(Strategy):
 
     def _update_path(self, path: list[int]):
         """
-        Convert the sequence of vertice ids to arrows and store in the paths list
+        Convert the sequence of vertices ids to arrows and store in the paths list
 
         :param path: a sequence of vertices id
         :type path: list[int]

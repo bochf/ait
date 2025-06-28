@@ -41,7 +41,7 @@ def test_eulerian():
     # THEN the graph is still not a eulerian graph be cause 2 nodes are not connected
     assert is_eulerian(state_graph.graph) == Eulerian.NONE
 
-    # WHEN connecte the 2 nodes
+    # WHEN connect the 2 nodes
     state_graph.add_arc(Arrow("A", "B", "INVITE"))
 
     # THEN the graph has a eulerian path A to B
@@ -61,7 +61,7 @@ def test_eulerian():
 
 
 def test_eulerize():
-    """test eularize graph"""
+    """test eulerize graph"""
     # GIVEN
     input_data = {
         "A": {"ab": "B", "ac": "C", "ad": "D"},

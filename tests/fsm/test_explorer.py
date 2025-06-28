@@ -44,7 +44,7 @@ def test_transition(transition):
     assert test_app.state == AppTest.state_list[expected_target_name]
 
 
-def test_invalide_transition():
+def test_invalid_transition():
     """test invalid transitions"""
     # GIVEN
     test_app = AppTest()

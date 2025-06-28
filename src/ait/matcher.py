@@ -60,7 +60,7 @@ class Matcher:
         compare objects in different types where self var is a simple type
         e.g. int, str, etc.
 
-        :pararm other: iterable container, like dict, list, set
+        :param other: iterable container, like dict, list, set
         :return: True if self in other
         """
         try:

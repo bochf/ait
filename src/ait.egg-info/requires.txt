@@ -1,7 +1,0 @@
-cairocffi
-igraph
-myst-parser
-sphinx
-sphinxcontrib.mermaid
-sphinx_favicon
-sphinx-rtd-theme

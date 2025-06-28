@@ -8,7 +8,7 @@
 
 **Test Suite Bloat**: Over time, more test cases are added to accommodate new functionality, which can lead to a large, unwieldy test suite. A bloated test suite is harder to run efficiently, maintain, and update, especially when many tests overlap or become redundant.
 
-**Frequent Code Changes**: In a growing system, code is updated frequently to add features, fix bugs, or refactor existing code. Each change can potentially break existing tests or make them obsolete, requiring frequent updates to the test suite. Many developers choose to "test later" or skip the testing process altogether if deadlines are approchaing.
+**Frequent Code Changes**: In a growing system, code is updated frequently to add features, fix bugs, or refactor existing code. Each change can potentially break existing tests or make them obsolete, requiring frequent updates to the test suite. Many developers choose to "test later" or skip the testing process altogether if deadlines are approaching.
 
 **Test Code Quality**: As the test suite grows, test code itself can accumulate "technical debt" if not carefully maintained. Poorly written or duplicated tests become harder to debug, maintain, or refactor, compounding with the system's growth.
 

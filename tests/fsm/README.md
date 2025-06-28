@@ -1,6 +1,6 @@
 # Test Finite State Machine
 
-Consider a simple system consisting with 5 events, 4 states and their transistions described below:
+Consider a simple system consisting with 5 events, 4 states and their transitions described below:
 
 ```python
 state_transitions = {

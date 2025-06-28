@@ -200,13 +200,13 @@ class Validator(ABC):
     ======================
 
     The validator is a collection of rules validating transactions.
-    The validators will be performed after each transation in the explorer.
+    The validators will be performed after each transaction in the explorer.
     """
 
     @abstractmethod
     def validate(self, transition: Transition) -> None:
         """
-        Validate a transation
+        Validate a transaction
 
         :param transaction: the transition
         :type transaction: Transition
