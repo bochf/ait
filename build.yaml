@@ -1,9 +1,0 @@
-name: bloomberg-c4-ait
-type: python-library
-
-context:
-  dpkg-distribution: commchan-unstable
-
-python-library-config:
-  dependencies-source: "bloomberg-pypi"
-  python-toolchain-version: "3.13"

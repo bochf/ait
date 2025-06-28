@@ -6,7 +6,7 @@ from typing import Any, Optional
 from csv import DictReader
 import json
 
-from bloomberg.c4.ait.graph_wrapper import GraphWrapper, Arrow
+from ait.graph_wrapper import GraphWrapper, Arrow
 
 
 class FsmImporter:

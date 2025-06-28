@@ -1,10 +1,10 @@
 """This module test the utils."""
 
-from bloomberg.c4.ait.graph_wrapper import GraphWrapper
-from bloomberg.c4.ait.strategy.edge_cover import Eulerian, eulerize, is_eulerian
-from bloomberg.c4.ait.graph_wrapper import is_connected
-from bloomberg.c4.ait.graph_wrapper import Arrow
-from bloomberg.c4.ait.fsm_importer import FsmImporter
+from ait.graph_wrapper import GraphWrapper
+from ait.strategy.edge_cover import Eulerian, eulerize, is_eulerian
+from ait.graph_wrapper import is_connected
+from ait.graph_wrapper import Arrow
+from ait.fsm_importer import FsmImporter
 from fsm.common import SAMPLES
 
 

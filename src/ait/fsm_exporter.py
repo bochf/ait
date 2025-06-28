@@ -7,7 +7,7 @@ from typing import Any
 from csv import DictWriter
 from igraph import plot, Graph
 
-from bloomberg.c4.ait.graph_wrapper import GraphWrapper
+from ait.graph_wrapper import GraphWrapper
 
 
 def _update_svg_params(graph: Graph, show_self_circle: bool, kwargs: dict):

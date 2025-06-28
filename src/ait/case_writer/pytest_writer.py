@@ -8,8 +8,8 @@ import datetime
 import textwrap
 import black
 
-from bloomberg.c4.ait.interface import CaseWriter, SUT
-from bloomberg.c4.ait.utils import Arrow
+from ait.interface import CaseWriter, SUT
+from ait.utils import Arrow
 
 # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals,too-few-public-methods
 
@@ -75,7 +75,7 @@ class PytestWriter(CaseWriter):
         package_str = """
         import logging
 
-        from bloomberg.c4.ait.matcher import Matcher
+        from ait.matcher import Matcher
         """
         package_str = textwrap.dedent(package_str)
         package_str += f"from {sut_class.__module__} import {sut_name}\n"

@@ -6,7 +6,7 @@ import logging
 
 from igraph import Graph
 
-from bloomberg.c4.ait.graph_wrapper import Arrow
+from ait.graph_wrapper import Arrow
 
 
 def shortest_path(graph: Graph, source: str, target: str) -> list[Arrow]:

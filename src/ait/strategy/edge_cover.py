@@ -11,10 +11,10 @@ import logging
 
 from igraph import Graph, Edge
 
-from bloomberg.c4.ait.graph_wrapper import Arrow, GraphWrapper, is_connected
-from bloomberg.c4.ait.utils import shortest_path
-from bloomberg.c4.ait.errors import UnknownState
-from bloomberg.c4.ait.strategy.strategy import Strategy
+from ait.graph_wrapper import Arrow, GraphWrapper, is_connected
+from ait.utils import shortest_path
+from ait.errors import UnknownState
+from ait.strategy.strategy import Strategy
 
 
 class Eulerian(Enum):

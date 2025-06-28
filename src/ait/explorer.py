@@ -11,16 +11,16 @@ from typing import Optional
 from collections.abc import Mapping
 
 
-from bloomberg.c4.ait.interface import (
+from ait.interface import (
     Event,
     State,
     Transition,
     SUT,
     Validator,
 )
-from bloomberg.c4.ait.errors import UnknownEvent, UnknownState
-from bloomberg.c4.ait.graph_wrapper import Arrow, GraphWrapper
-from bloomberg.c4.ait.utils import shortest_path
+from ait.errors import UnknownEvent, UnknownState
+from ait.graph_wrapper import Arrow, GraphWrapper
+from ait.utils import shortest_path
 
 
 class Explorer:

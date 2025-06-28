@@ -3,12 +3,12 @@
 import logging
 from igraph import Graph
 
-from bloomberg.c4.ait.strategy.edge_cover import EdgeCover
-from bloomberg.c4.ait.strategy.node_cover import NodeCover
-from bloomberg.c4.ait.fsm_exporter import FsmExporter
-from bloomberg.c4.ait.graph_wrapper import GraphWrapper
-from bloomberg.c4.ait.strategy.edge_cover import eulerize
-from bloomberg.c4.ait.fsm_importer import FsmImporter
+from ait.strategy.edge_cover import EdgeCover
+from ait.strategy.node_cover import NodeCover
+from ait.fsm_exporter import FsmExporter
+from ait.graph_wrapper import GraphWrapper
+from ait.strategy.edge_cover import eulerize
+from ait.fsm_importer import FsmImporter
 
 
 def _dump_graph(graph: GraphWrapper, filename: str):

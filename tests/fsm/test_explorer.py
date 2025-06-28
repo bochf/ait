@@ -3,10 +3,10 @@
 import logging
 import pytest
 
-from bloomberg.c4.ait.explorer import Explorer
-from bloomberg.c4.ait.fsm_exporter import FsmExporter
-from bloomberg.c4.ait.strategy.edge_cover import EdgeCover
-from bloomberg.c4.ait.strategy.node_cover import NodeCover
+from ait.explorer import Explorer
+from ait.fsm_exporter import FsmExporter
+from ait.strategy.edge_cover import EdgeCover
+from ait.strategy.node_cover import NodeCover
 from fsm.common import EventTest, AppTest
 
 EVENT_LIST = {

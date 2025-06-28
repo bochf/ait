@@ -9,10 +9,10 @@ invalid data.
 import io
 from unittest.mock import patch
 
-from bloomberg.c4.ait.fsm_importer import FsmImporter
-from bloomberg.c4.ait.fsm_exporter import FsmExporter
+from ait.fsm_importer import FsmImporter
+from ait.fsm_exporter import FsmExporter
 
-#pylint: disable=invalid-name
+# pylint: disable=invalid-name
 
 def test_import_export_cycle():
     """Test the import and export cycle of FSM data using dictionaries."""

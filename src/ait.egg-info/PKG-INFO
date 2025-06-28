@@ -1,0 +1,11 @@
+Metadata-Version: 2.4
+Name: ait
+Version: 0.0.1
+Requires-Python: >=3.13
+Requires-Dist: cairocffi
+Requires-Dist: igraph
+Requires-Dist: myst-parser
+Requires-Dist: sphinx
+Requires-Dist: sphinxcontrib.mermaid
+Requires-Dist: sphinx_favicon
+Requires-Dist: sphinx-rtd-theme

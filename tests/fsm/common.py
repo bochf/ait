@@ -9,8 +9,8 @@ This module defines the target system for testing
 
 import logging
 
-from bloomberg.c4.ait.interface import Event, State
-from bloomberg.c4.ait.interface import SUT
+from ait.interface import Event, State
+from ait.interface import SUT
 
 
 SAMPLES = {

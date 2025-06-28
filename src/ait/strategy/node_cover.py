@@ -7,9 +7,9 @@ import logging
 from copy import deepcopy
 from typing import Union, Optional
 from igraph import Graph
-from bloomberg.c4.ait.errors import UnknownState
-from bloomberg.c4.ait.graph_wrapper import GraphWrapper, Arrow
-from bloomberg.c4.ait.strategy.strategy import Strategy
+from ait.errors import UnknownState
+from ait.graph_wrapper import GraphWrapper, Arrow
+from ait.strategy.strategy import Strategy
 
 
 def _max_subset(

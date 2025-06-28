@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 from typing import Union
-from bloomberg.c4.ait.graph_wrapper import GraphWrapper, Arrow
+from ait.graph_wrapper import GraphWrapper, Arrow
 
 
 class Strategy(ABC):

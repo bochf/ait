@@ -5,14 +5,10 @@ requires = [
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "bloomberg.c4.ait"
+name = "ait"
 version = "0.0.1"
-requires-python = ">=3.13"
+requires-python = ">=3.12"
 dependencies = [
-    "bloomberg.bas",
-    "bloomberg.cc.iburnapis",
-    "bloomberg.guts",
-    "bloomberg.logging",
     "cairocffi",
     "igraph",
     "myst-parser",
