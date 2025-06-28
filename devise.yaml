@@ -1,0 +1,6 @@
+verify:
+  python:
+    enable-pytest: true
+    pytest-config: tests/pytest.ini
+  berg: {}
+  secrets-detection: {}

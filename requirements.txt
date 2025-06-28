@@ -1,0 +1,12 @@
+# From PyPI
+bloomberg.bas
+bloomberg.cc.iburnapis
+bloomberg.guts
+bloomberg.logging
+cairocffi
+igraph
+myst-parser
+sphinx
+sphinxcontrib.mermaid
+sphinx_favicon
+sphinx-rtd-theme
