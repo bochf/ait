@@ -2,5 +2,7 @@
 .vscode
 logs
 *__pycache__
+*egg-info
 docs/_build/
 docs/*.rst
+uv.lock
