@@ -125,7 +125,7 @@ class Explorer:
     def _is_mature_state(self, name: str) -> bool:
         try:
             trans = self.maze[name]["transitions"]
-            return not None in trans.values()
+            return None not in trans.values()
         except KeyError as exc:
             logging.warning("State %s does not exist", name)
             raise UnknownState from exc

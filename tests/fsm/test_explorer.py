@@ -52,7 +52,7 @@ def test_invalid_transition():
         test_app.state = source
         for event in EVENT_LIST.values():
             # WHEN
-            if not event.name in AppTest.transition_table[source.name]:
+            if event.name not in AppTest.transition_table[source.name]:
                 output = event.fire(test_app)
 
                 # THEN
