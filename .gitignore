@@ -6,3 +6,5 @@ logs
 docs/_build/
 docs/*.rst
 uv.lock
+.coverage
+.python-version
