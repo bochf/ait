@@ -212,3 +212,16 @@ class AppTest(SUT):
     def update_state(self, **kwargs):
         """no-op"""
         return
+
+    def generate_events(self) -> dict:
+        """
+        Return fresh EventTest instances for each event this SUT understands.
+        Called by PytestWriter-generated scripts in setup_class.
+
+        :return: mapping of event name to EventTest
+        :rtype: dict[str, EventTest]
+        """
+        return {
+            name: EventTest(name)
+            for name in ["Initialize", "Reset", "Pause", "Stop", "Resume"]
+        }
