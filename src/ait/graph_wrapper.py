@@ -35,24 +35,17 @@ class Arrow:
             and self.name == other.name
         )
 
+    def __hash__(self) -> int:
+        return hash((self.tail, self.head, self.name))
+
     def __lt__(self, other) -> bool:
         if not isinstance(other, Arrow):
             raise ValueError(f"Compare Arrow to {other.__class__}")
-        if self.tail < other.tail:
-            return True
-        if self.tail > other.tail:
-            return False
-
-        # equal tail, compare head
-        if self.head < other.head:
-            return True
-        if self.head > other.head:
-            return False
-
-        # equal tail and head, compare name
-        if self.name < other.name:
-            return True
-        return False
+        if self.tail != other.tail:
+            return self.tail < other.tail
+        if self.head != other.head:
+            return self.head < other.head
+        return self.name < other.name
 
     @property
     def end_points(self) -> list[str]:

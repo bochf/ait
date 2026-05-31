@@ -2,6 +2,7 @@
 generate pytest scripts
 """
 
+import json
 import logging
 import os
 import datetime
@@ -12,6 +13,23 @@ from ait.interface import CaseWriter, SUT
 from ait.utils import Arrow
 
 # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals,too-few-public-methods
+
+_JSON_INDENT = 2
+
+
+def _safe_repr(value) -> str:
+    """
+    Serialise *value* to a string that is valid Python source and safe to embed
+    in a generated script.
+
+    Uses json.dumps to produce valid Python literals for dicts, lists, strings
+    and numbers.  Falls back to repr() only when json.dumps cannot handle the
+    value.
+    """
+    try:
+        return json.dumps(value, indent=_JSON_INDENT)
+    except (TypeError, ValueError):
+        return repr(value)
 
 
 class PytestWriter(CaseWriter):
@@ -100,6 +118,9 @@ class PytestWriter(CaseWriter):
 
     def _generate_test_class(self, class_name: str, test_environment: dict):
         sut_class = self._sut.__class__
+        states_src = _safe_repr(self._states)
+        results_src = _safe_repr(self._results)
+        env_src = _safe_repr(test_environment)
         class_str = f'''
         class {class_name}:
             """
@@ -113,11 +134,11 @@ class PytestWriter(CaseWriter):
                 create the SUT object
                 store the states, events and the expected test result
                 """
-                cls._test_environment = {test_environment}
+                cls._test_environment = {env_src}
                 cls._sut = {sut_class.__qualname__}(cls._test_environment)
-                cls._states = {self._states}
+                cls._states = {states_src}
                 cls._events = cls._sut.generate_events()
-                cls._results = {self._results}
+                cls._results = {results_src}
 
             def setup_method(self):
                 """

@@ -9,7 +9,7 @@ This module defines the interfaces of the finite state machine
 """
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 # pylint: disable=too-few-public-methods
@@ -62,10 +62,15 @@ class State(ABC):
         """
 
 
+@dataclass
 class InvalidState(State):
     """
     Represents an invalid state in the state machine.
+    name and value are optional and intended for debug purposes only.
     """
+
+    name: str = "__invalid__"
+    value: dict = field(default_factory=dict)
 
     @property
     def is_valid(self) -> bool:
@@ -175,6 +180,15 @@ class SUT(ABC):
     def update_state(self, **kwargs):
         """
         Update the state of the SUT
+        """
+
+    @abstractmethod
+    def generate_events(self) -> dict:
+        """
+        Return the full set of events this SUT supports, keyed by event name.
+
+        :return: mapping of event name to Event instance
+        :rtype: dict[str, Event]
         """
 
 
