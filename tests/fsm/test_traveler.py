@@ -1,12 +1,14 @@
 """This module tests Hierholzer's algorithm"""
 
 import logging
+import pytest
 from igraph import Graph
 
+from ait.errors import UnknownState
 from ait.strategy.edge_cover import EdgeCover
 from ait.strategy.node_cover import NodeCover
 from ait.fsm_exporter import FsmExporter
-from ait.graph_wrapper import GraphWrapper
+from ait.graph_wrapper import Arrow, GraphWrapper
 from ait.strategy.edge_cover import eulerize
 from ait.fsm_importer import FsmImporter
 
@@ -166,3 +168,49 @@ def test_edge_coverage_real_data():
     # WHEN
     traveler.travel(state_machine, 0)
     logging.info("all paths: \n%s", traveler.tracks)
+
+
+def test_node_cover_resets_state_between_travels():
+    """A reusable traveler should report only the latest traversal."""
+    traveler = NodeCover()
+    first = FsmImporter().from_dicts({"A": {"x": "B"}, "B": {"y": "A"}})
+    second = FsmImporter().from_dicts({"C": {"z": "D"}, "D": {"w": "C"}})
+
+    traveler.travel(first, "A")
+    traveler.travel(second, "C")
+
+    assert traveler.tracks == [[Arrow("C", "D", "z")]]
+
+
+def test_edge_cover_resets_state_between_travels():
+    """A reusable traveler should report only the latest traversal."""
+    traveler = EdgeCover()
+    first = FsmImporter().from_dicts({"A": {"x": "B"}, "B": {"y": "A"}})
+    second = FsmImporter().from_dicts({"C": {"z": "D"}, "D": {"w": "C"}})
+
+    traveler.travel(first, "A")
+    traveler.travel(second, "C")
+
+    assert traveler.tracks == [[Arrow("C", "D", "z"), Arrow("D", "C", "w")]]
+
+
+@pytest.mark.parametrize("traveler", [NodeCover(), EdgeCover()])
+def test_travel_raises_unknown_state_for_missing_start(traveler):
+    state_machine = FsmImporter().from_dicts({"A": {"x": "B"}})
+
+    with pytest.raises(UnknownState):
+        traveler.travel(state_machine, "missing")
+
+
+def test_edge_cover_rejects_disconnected_graph():
+    state_machine = FsmImporter().from_dicts(
+        {
+            "A": {"x": "B"},
+            "B": {"y": "A"},
+            "C": {"z": "D"},
+            "D": {"w": "C"},
+        }
+    )
+
+    with pytest.raises(RuntimeError):
+        EdgeCover().travel(state_machine, "A")

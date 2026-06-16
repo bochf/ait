@@ -46,6 +46,32 @@ def test_add_nodes():
     verify_graph(state_graph, ["A", "B"], [])
 
 
+def test_add_node_updates_empty_detail():
+    """Adding known details later should update the existing node."""
+    state_graph = GraphWrapper()
+    state_graph.add_node("A")
+
+    state_graph.add_node("A", {"value": "State A"})
+
+    assert state_graph.get_node("A").attributes()["detail"] == {"value": "State A"}
+    assert state_graph.nodes == ["A"]
+
+
+def test_add_node_rejects_conflicting_detail():
+    """Conflicting details for one state name must not create duplicates."""
+    state_graph = GraphWrapper()
+    state_graph.add_node("A", {"value": "State A"})
+
+    try:
+        state_graph.add_node("A", {"value": "Different"})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Expected ValueError")
+
+    assert state_graph.nodes == ["A"]
+
+
 def test_add_arcs():
     """test add edges"""
     # GIVEN an empty finite state machine

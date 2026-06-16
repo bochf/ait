@@ -5,6 +5,7 @@ description = "Automated Integration Testing"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "black>=26.5.1",
     "cairocffi",
     "python-igraph==0.11.9",
 ]

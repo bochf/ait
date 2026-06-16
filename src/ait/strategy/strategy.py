@@ -11,7 +11,7 @@ class Strategy(ABC):
     """
 
     def __init__(self):
-        self._paths: list[Arrow] = []
+        self._paths: list[list[Arrow]] = []
 
     @abstractmethod
     def travel(self, state_machine: GraphWrapper, start: Union[str, int]):

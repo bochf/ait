@@ -202,13 +202,18 @@ class EdgeCover(Strategy):
         :type start: Union[str, int]
         """
         graph = state_machine.graph.copy()
+        self._paths.clear()
+        self._path.clear()
         if isinstance(start, str):
-            vertex = graph.vs.find(start)
-            if not vertex:
+            try:
+                vertex = graph.vs.find(start)
+            except ValueError:
                 raise UnknownState(f"The state {start} is not in the state machine.")
             start_vid = vertex.index
         else:
             start_vid = start
+            if start_vid < 0 or start_vid >= len(graph.vs):
+                raise UnknownState(f"The state {start} is not in the state machine.")
 
         if not self._self_circle:
             # delete self circle edge
@@ -220,7 +225,6 @@ class EdgeCover(Strategy):
         if is_eulerian(graph) != Eulerian.CIRCUIT:
             eulerize(graph)
 
-        self._path.clear()
         self._euler_path(graph, start_vid)
         self._populate_path()
 
@@ -235,7 +239,7 @@ class EdgeCover(Strategy):
         :type start: int
         """
         # Implement Hierholzer's algorithm to find the Euler path
-        stack: list[(str, int)] = []  # the current walking path, store the
+        stack: list[tuple[str, int]] = []  # the current walking path, store the
         # incoming edge and vertex ID, LIFO
         vertex = graph.vs[start]  # get the starting vertex
         edge_name = ""  # the incoming edge of the start vertex is empty
@@ -256,7 +260,7 @@ class EdgeCover(Strategy):
                     edge_name = previous[0]
                     vertex = graph.vs[previous[1]]
                 else:
-                    vertex = None
+                    break
 
     def _populate_path(self):
         """

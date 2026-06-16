@@ -7,8 +7,6 @@ Covers:
 - SUT.generate_events is part of the abstract interface
 """
 
-import pytest
-
 from ait.interface import InvalidState
 from fsm.common import AppTest, EventTest
 

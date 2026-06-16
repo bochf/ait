@@ -166,7 +166,7 @@ class FsmExporter:
             for event in edges.keys():
                 event_names.add("E_" + event)
 
-        fields = ["S_source"] + list(event_names)
+        fields = ["S_source"] + sorted(event_names)
         with open(filename, "w", encoding="utf-8", newline="") as csv:
             writer = DictWriter(csv, fieldnames=fields)
             writer.writeheader()

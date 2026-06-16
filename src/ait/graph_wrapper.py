@@ -135,17 +135,16 @@ class GraphWrapper:
         """
         node = self.get_node(name)
         if node:
-            value = node.attributes()["detail"]
-            if value and value != detail:
-                logging.error(
-                    "A node with the same name but different value exists."
-                    " name=%s, value=%s, new_value=%s",
-                    name,
-                    value,
-                    detail,
-                )
-            else:
+            value = node.attributes().get("detail")
+            if not value and detail:
+                node["detail"] = detail
                 return
+            if value and detail and value != detail:
+                raise ValueError(
+                    "A node with the same name but different value exists."
+                    f" name={name}, value={value}, new_value={detail}"
+                )
+            return
 
         self._graph.add_vertex(name, detail=detail)
         logging.info("Add new vertex %s: %s", name, detail)

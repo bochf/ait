@@ -300,3 +300,20 @@ def test_export_to_file():
 
     # Export to files
     exporter.to_csv("logs/dict_to_csv", detail=True)
+
+
+def test_export_to_csv_orders_event_columns(tmp_path):
+    """CSV headers should be stable across runs."""
+    state_machine = FsmImporter().from_dicts(
+        {
+            "S1": {"2": "S2", "1": "S3"},
+            "S2": {"3": "S1"},
+        }
+    )
+    filename = tmp_path / "ordered.csv"
+
+    FsmExporter(state_machine).to_csv(str(filename))
+
+    assert filename.read_text(encoding="utf-8").splitlines()[0] == (
+        "S_source,E_1,E_2,E_3"
+    )

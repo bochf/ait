@@ -2,10 +2,10 @@
 generate pytest scripts
 """
 
-import json
 import logging
 import os
 import datetime
+import pprint
 import textwrap
 import black
 
@@ -14,22 +14,12 @@ from ait.utils import Arrow
 
 # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals,too-few-public-methods
 
-_JSON_INDENT = 2
-
-
 def _safe_repr(value) -> str:
     """
     Serialise *value* to a string that is valid Python source and safe to embed
     in a generated script.
-
-    Uses json.dumps to produce valid Python literals for dicts, lists, strings
-    and numbers.  Falls back to repr() only when json.dumps cannot handle the
-    value.
     """
-    try:
-        return json.dumps(value, indent=_JSON_INDENT)
-    except (TypeError, ValueError):
-        return repr(value)
+    return pprint.pformat(value, width=88, sort_dicts=False)
 
 
 class PytestWriter(CaseWriter):

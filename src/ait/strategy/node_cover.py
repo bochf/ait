@@ -97,7 +97,7 @@ class NodeCover(Strategy):
 
     def __init__(self):
         super().__init__()
-        self._graph: Graph = None # type: ignore
+        self._graph: Graph = None  # type: ignore
         self._unvisited_vids: set[int] = set()
         self._current_vid = -1  # the last visited vertex id
         # cached simple paths for all the vertices
@@ -115,14 +115,20 @@ class NodeCover(Strategy):
         :type start: Union[str, int]
         """
         self._graph = deepcopy(state_machine.graph)
+        self._paths.clear()
         self._unvisited_vids = set(range(len(self._graph.vs)))
+        self._current_vid = -1
+        self._simple_paths_cache.clear()
         if isinstance(start, str):
-            vertex = self._graph.vs.find(start)
-            if not vertex:
+            try:
+                vertex = self._graph.vs.find(start)
+            except ValueError:
                 raise UnknownState(f"The state {start} is not in the state machine.")
             start_vid = vertex.index
         else:
             start_vid = start
+            if start_vid < 0 or start_vid >= len(self._graph.vs):
+                raise UnknownState(f"The state {start} is not in the state machine.")
 
         # get all simple paths from start vertex
         start_simple_paths = self._get_simple_paths(start_vid)
