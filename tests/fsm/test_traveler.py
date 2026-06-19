@@ -2,6 +2,7 @@
 
 import logging
 import pytest
+import copy
 from igraph import Graph
 
 from ait.errors import UnknownState
@@ -177,8 +178,8 @@ def test_node_cover_resets_state_between_travels():
     second = FsmImporter().from_dicts({"C": {"z": "D"}, "D": {"w": "C"}})
 
     traveler.travel(first, "A")
+    assert traveler.tracks == [[Arrow("A", "B", "x")]]
     traveler.travel(second, "C")
-
     assert traveler.tracks == [[Arrow("C", "D", "z")]]
 
 
@@ -191,7 +192,7 @@ def test_edge_cover_resets_state_between_travels():
     traveler.travel(first, "A")
     traveler.travel(second, "C")
 
-    assert traveler.tracks == [[Arrow("C", "D", "z"), Arrow("D", "C", "w")]]
+    assert traveler.tracks == [[state_machine_arc for state_machine_arc in second.arcs]]
 
 
 @pytest.mark.parametrize("traveler", [NodeCover(), EdgeCover()])
