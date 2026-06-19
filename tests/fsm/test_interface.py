@@ -34,6 +34,7 @@ class TestInvalidState:
 
     def test_inequality_with_valid_state(self):
         from fsm.common import StateTest
+
         assert InvalidState() != StateTest("x", {})
 
 

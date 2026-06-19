@@ -14,6 +14,7 @@ from ait.fsm_exporter import FsmExporter
 
 # pylint: disable=invalid-name
 
+
 def test_import_export_cycle():
     """Test the import and export cycle of FSM data using dictionaries."""
     # Sample input data

@@ -14,6 +14,7 @@ from ait.utils import Arrow
 
 # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals,too-few-public-methods
 
+
 def _safe_repr(value) -> str:
     """
     Serialise *value* to a string that is valid Python source and safe to embed

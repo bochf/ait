@@ -37,6 +37,7 @@ SAMPLES = {
 # pylint: disable=unused-argument
 # pylint: disable=attribute-defined-outside-init
 
+
 class StateTest(State):
     """The subclass inherited from State for testing"""
 
@@ -108,21 +109,10 @@ class AppTest(SUT):
     .. code-block:: python
 
         state_transitions = {
-            "Idle": {
-                "Initialize": "Running",
-                "Reset": "Idle"
-            },
-            "Running": {
-                "Pause": "Paused",
-                "Stop": "Stopped"
-            },
-            "Paused": {
-                "Resume": "Running",
-                "Stop": "Stopped"
-            },
-            "Stopped": {
-                "Reset": "Idle"
-            }
+            "Idle": {"Initialize": "Running", "Reset": "Idle"},
+            "Running": {"Pause": "Paused", "Stop": "Stopped"},
+            "Paused": {"Resume": "Running", "Stop": "Stopped"},
+            "Stopped": {"Reset": "Idle"},
         }
 
     .. code-block:: none

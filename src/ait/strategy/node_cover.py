@@ -50,7 +50,7 @@ class CandidatePath:
     A data struct stores a path of a vertex
     """
 
-    def __init__(self, coverage: int = -1, path: 'Optional[list[int]]' = None):
+    def __init__(self, coverage: int = -1, path: "Optional[list[int]]" = None):
         self._coverage = coverage  # number of unvisited nodes are covered by the path
         self._path = path or []  # the sequence of vertices
         self._length = (

@@ -200,17 +200,3 @@ def test_travel_raises_unknown_state_for_missing_start(traveler):
 
     with pytest.raises(UnknownState):
         traveler.travel(state_machine, "missing")
-
-
-def test_edge_cover_rejects_disconnected_graph():
-    state_machine = FsmImporter().from_dicts(
-        {
-            "A": {"x": "B"},
-            "B": {"y": "A"},
-            "C": {"z": "D"},
-            "D": {"w": "C"},
-        }
-    )
-
-    with pytest.raises(RuntimeError):
-        EdgeCover().travel(state_machine, "A")

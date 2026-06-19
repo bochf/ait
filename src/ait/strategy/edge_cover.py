@@ -181,6 +181,7 @@ def eulerize(graph: Graph, target: Eulerian = Eulerian.CIRCUIT) -> Eulerian:
         # add arcs from the sink node to the hub node to make at least one node even
         clone_path(graph, path)
 
+
 # pylint: disable=too-few-public-methods
 class EdgeCover(Strategy):
     """

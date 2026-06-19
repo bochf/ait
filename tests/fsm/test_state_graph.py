@@ -10,6 +10,7 @@ from fsm.common import SAMPLES
 
 # pylint: disable=line-too-long
 
+
 def verify_graph(state_graph: GraphWrapper, nodes: list[str], arrows: list[Arrow]):
     """verify a graph wrapper is as expected"""
     assert len(state_graph.nodes) == len(nodes)

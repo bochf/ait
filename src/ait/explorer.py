@@ -164,7 +164,6 @@ class Explorer:
         if not state.is_valid:
             return
 
-
         if not self._get_state(state.name):
             transitions = {name: None for name in self._event_list}
             self._state_matrix[state.name] = {
@@ -175,7 +174,7 @@ class Explorer:
 
             self._state_machine.add_node(state.name, state.value)
 
-    def _get_state(self, state_name: str) -> State|None:
+    def _get_state(self, state_name: str) -> State | None:
         """Get a state by name
 
         :param state_name: name of the state
