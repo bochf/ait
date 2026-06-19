@@ -2,7 +2,6 @@
 
 import logging
 import pytest
-import copy
 from igraph import Graph
 
 from ait.errors import UnknownState
@@ -38,7 +37,7 @@ def _dump_graph(graph: GraphWrapper, filename: str):
         e_labels[name] = {"label": name}
     graph.update_edge_attr(e_labels)
     try:
-        FsmExporter(graph).to_svg(f"logs/{filename}.svg", (0, 0, 500, 500))
+        FsmExporter(graph).to_svg(f"logs/{filename}.svg", False, bbox=(0, 0, 500, 500))
     except AttributeError as exc:
         logging.warning("Export graph to svg is not supported because: %s", exc)
 

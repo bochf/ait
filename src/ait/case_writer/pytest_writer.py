@@ -17,7 +17,7 @@ from ait.utils import Arrow
 
 def _safe_repr(value) -> str:
     """
-    Serialise *value* to a string that is valid Python source and safe to embed
+    Serialize *value* to a string that is valid Python source and safe to embed
     in a generated script.
     """
     return pprint.pformat(value, width=88, sort_dicts=False)
