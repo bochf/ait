@@ -4,6 +4,7 @@ This module defines a finite state machine
 
 import logging
 from dataclasses import dataclass
+from typing import Any
 
 from igraph import Graph, Vertex, Edge
 
@@ -125,7 +126,7 @@ class GraphWrapper:
         except ValueError:
             return None
 
-    def add_node(self, name: str, detail: dict = None):
+    def add_node(self, name: str, detail: dict | None = None):
         """
         Add a state in the graph as a vertex, if a vertex with the same state
         name already exist, do nothing.
@@ -246,7 +247,7 @@ class GraphWrapper:
         vids = self._graph.bfs(name)[0]  # vertex ids visited in BFS order
         return [self._graph.vs[vid].attributes()["name"] for vid in vids]
 
-    def update_node_attr(self, data: dict[str, dict[str, any]]):
+    def update_node_attr(self, data: dict[str, dict[str, Any]]):
         """
         Update nodes attributes for visualization
 
@@ -263,7 +264,7 @@ class GraphWrapper:
             except KeyError:
                 continue
 
-    def update_edge_attr(self, data: dict[str, dict[str, any]]):
+    def update_edge_attr(self, data: dict[str, dict[str, Any]]):
         """
         Update edges attributes for visualization
 

@@ -1,7 +1,6 @@
 """This module tests Hierholzer's algorithm"""
 
 import logging
-import json
 import pytest
 from igraph import Graph
 

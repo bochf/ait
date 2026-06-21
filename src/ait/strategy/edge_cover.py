@@ -6,7 +6,6 @@ than once.
 """
 
 from enum import Enum
-from typing import Optional, Union
 import logging
 
 from igraph import Graph, Edge
@@ -265,15 +264,16 @@ class EdgeCover(Strategy):
         self._self_circle = self_circle
         self._path = []
 
-    def travel(self, state_machine: GraphWrapper, start: Union[str, int]):
+    def travel(self, state_machine: GraphWrapper, start: str | int):
         """
         graph traversal method
 
         :param graph_wrapper: the graph to visit
         :type graph_wrapper: GraphWrapper
         :param start: the node to start the traversal from, can be a node id or a node name
-        :type start: Union[str, int]
+        :type start: str | int
         """
+
         graph = state_machine.graph.copy()
         self._paths.clear()
         self._path.clear()
