@@ -6,7 +6,7 @@ than once.
 """
 
 from enum import Enum
-from typing import Union
+from typing import Optional, Union
 import logging
 
 from igraph import Graph, Edge
@@ -34,6 +34,36 @@ class Eulerian(Enum):
     PATH = 2  # semi-eulerian graph
 
 
+def imbalance(vertex: Graph.Vertex) -> int:
+    """
+    Get the imbalance of a vertex, defined as out_degree - in_degree
+
+    :param vertex: the vertex to calculate the imbalance
+    :type vertex: Graph.Vertex
+    :return: the imbalance of the vertex
+    :rtype: int
+    """
+    return vertex.degree(mode="out") - vertex.degree(mode="in")
+
+
+def get_odd_vertices(graph: Graph) -> list[Graph.Vertex]:
+    """
+    Get the odd vertices in the graph, which have imbalance != 0
+
+    :param graph: the graph to find the odd vertices
+    :type graph: Graph
+    :return: the list of odd vertices sorted by imbalance from negative to positive
+    :rtype: list[Graph.Vertex]
+    :raises ValueError: If the sum of imbalance of all vertices is not 0
+    """
+    odd_vertices = [vtx for vtx in graph.vs if imbalance(vtx) != 0]
+    if sum(imbalance(vtx) for vtx in odd_vertices) != 0:
+        raise ValueError("The sum of imbalance of all vertices should be 0")
+
+    odd_vertices.sort(key=lambda vtx: imbalance(vtx))
+    return odd_vertices
+
+
 def is_eulerian(graph: Graph) -> Eulerian:
     """
     Check the graph is a semi-Eulerian, Eulerian graph or not
@@ -44,55 +74,25 @@ def is_eulerian(graph: Graph) -> Eulerian:
     if not is_connected(graph):
         return Eulerian.NONE
 
-    uneven_degrees = set()
-
-    for vertex in graph.vs:
-        logging.info(
-            "vertex %s, degree=%d, in_degree=%d, out_degree=%d",
-            vertex.attributes()["name"],
-            vertex.degree(),
-            vertex.degree(mode="in"),
-            vertex.degree(mode="out"),
-        )
-        diff = vertex.degree(mode="out") - vertex.degree(mode="in")
-        if diff == 0:  # even vertex
-            continue
-        if diff > 1 or diff < -1:  # degree difference > 1
-            return Eulerian.NONE
-        if diff in uneven_degrees:  # more than 1 hub or sink vertex
-            return Eulerian.NONE
-        uneven_degrees.add(diff)
-    if len(uneven_degrees) == 0:
-        # all the vertex in and out degrees are the same, has a circuit
+    odd_vertices = get_odd_vertices(graph)
+    if not odd_vertices:
+        logging.debug("No odd vertex, the graph is a Eulerian graph.")
         return Eulerian.CIRCUIT
-    if len(uneven_degrees) == 2:
-        # a path starts from the hub vertex ends at the sink vertex
+    if (
+        len(odd_vertices) == 2
+        and imbalance(odd_vertices[0]) == -1
+        and imbalance(odd_vertices[1]) == 1
+    ):
+        logging.debug(
+            "Two odd vertices %s and %s, the graph is a semi-Eulerian graph.",
+            odd_vertices[0].attributes()["name"],
+            odd_vertices[1].attributes()["name"],
+        )
         return Eulerian.PATH
-
+    logging.debug(
+        "More than two odd vertices or imbalance > 1, the graph is not a Eulerian graph."
+    )
     return Eulerian.NONE
-
-
-def get_uneven_pair(graph) -> tuple[str, str]:
-    """
-    Get one hub and one sink vertices from the graph
-
-    :return: pair of vertices name
-    :rtype: tuple[str, str]
-    """
-    hub = ""  # in_degree < out_degree
-    sink = ""  # in_degree > out_degree
-
-    for vtx in graph.vs:
-        diff = vtx.degree(mode="out") - vtx.degree(mode="in")
-        if diff > 0:
-            hub = vtx.attributes()["name"]
-        elif diff < 0:
-            sink = vtx.attributes()["name"]
-
-        if hub and sink:  # stop search when both are found
-            break
-
-    return hub, sink
 
 
 def clone_path(graph: Graph, path: list[Arrow]):
@@ -111,8 +111,8 @@ def clone_path(graph: Graph, path: list[Arrow]):
         v_from = graph.vs.find(path[0].tail)
         v_to = graph.vs.find(path[-1].head)
         repeat = min(
-            v_from.degree(mode="in") - v_from.degree(mode="out"),
-            v_to.degree(mode="out") - v_to.degree(mode="in"),
+            abs(imbalance(v_from)),
+            abs(imbalance(v_to)),
         )
         for _ in range(repeat):
             # copy the path until one of the vertex is balanced
@@ -121,6 +121,80 @@ def clone_path(graph: Graph, path: list[Arrow]):
                 graph.add_edge(arc.tail, arc.head, name=arc.name)
     except ValueError as exc:
         logging.warning("Error occurred: %s", exc)
+
+
+def eliminate_endpoints(graph: Graph, sources: list[int] | list[str] = []):
+    """
+    Add fake edges to balance endpoint vertices in a directed graph.
+
+    The function modifies the directed connected graph in place. It adds a fake
+    incoming edge to each source vertex from a sink vertex if there is any, and
+    adds a fake outgoing edge from each sink vertex to a source vertex if there
+    is any. If there are only source or sink vertices, it will connect the most
+    imbalanced vertex to an endpoint.
+    The fake edge is marked with attribute "fake": True.
+    If the graph is not connected, a ValueError is raised.
+
+    :param graph: the graph to be manipulated
+    :type graph: Graph
+    :param sources: the source vertices to be balanced, can be a vertex id, a vertex name, or a list of vertex ids or names. If not provided, all source vertices will be balanced.
+    :raises ValueError: If the graph is not connected.
+    """
+
+    if not is_connected(graph):
+        error_msg = "The graph is not connected, does not make sense to connect source and sink vertices."
+        logging.warning(error_msg)
+        raise ValueError(error_msg)
+
+    source_vertices: list[Graph.Vertex] = []
+    if sources:
+        for source in sources:
+            try:
+                if isinstance(source, str):
+                    vertex = graph.vs.find(name=source)
+                elif isinstance(source, int):
+                    vertex = graph.vs[source]
+                else:
+                    raise ValueError(f"Invalid source vertex: {source}")
+                source_vertices.append(vertex)
+            except (ValueError, KeyError):
+                raise ValueError(f"Specified source vertex {source} not in the graph.")
+            source_vertices.append(vertex)
+    else:
+        source_vertices = [vtx for vtx in graph.vs if vtx.degree(mode="in") == 0]
+
+    while True:
+        # get all the odd vertices
+        odd_vertices = get_odd_vertices(graph)
+        if not odd_vertices:
+            # perfect, there is no imbalanced vertex, the graph is already a Eulerian graph
+            logging.debug("No odd vertex, the graph is already a Eulerian graph.")
+            break
+
+        # among all the odd vertices, we will first connect the source and sink vertices if there are any, then connect the rest of odd vertices. So we will get all the source and sink vertices first.
+        source_vertices.sort(key=lambda vtx: imbalance(vtx))
+        sink_vertices = [vtx for vtx in odd_vertices if vtx.degree(mode="out") == 0]
+
+        if not source_vertices and not sink_vertices:
+            # if a graph has no source and sink vertex, it is able to be converted to a Eulerian graph by repeating the existing edges.
+            logging.debug("No source or sink vertex, the graph is eulerizable.")
+            break
+
+        from_vertex = sink_vertices.pop() if sink_vertices else odd_vertices[0]
+        to_vertex = source_vertices.pop() if source_vertices else odd_vertices[-1]
+
+        logging.info(
+            "Add a fake edge from %s to %s to connect source and sink vertices",
+            from_vertex.attributes()["name"],
+            to_vertex.attributes()["name"],
+        )
+        graph.add_edge(
+            from_vertex,
+            to_vertex,
+            name="fake_edge",
+            detail="a makeup edge to connect source and sink vertices",
+            fake=True,
+        )
 
 
 def eulerize(graph: Graph, target: Eulerian = Eulerian.CIRCUIT) -> Eulerian:
@@ -146,39 +220,37 @@ def eulerize(graph: Graph, target: Eulerian = Eulerian.CIRCUIT) -> Eulerian:
 
     # eulerize a graph by repeating edges between uneven vertices
     while True:
-        # get all the
-        hub, sink = get_uneven_pair(graph)
-        if not hub and not sink:
-            logging.debug("No uneven vertex, the graph is a eulerian graph.")
+        # get all the odd vertices
+        odd_vertices = get_odd_vertices(graph)
+        if not odd_vertices:
+            logging.debug("No odd vertex, the graph is a Eulerian graph.")
             return Eulerian.CIRCUIT
-        if not hub or not sink:
-            logging.error(
-                "Only has hub vertex %s or sink vertex %s, the graph is invalid.",
-                hub,
-                sink,
-            )
-            return Eulerian.NONE
 
-        path = shortest_path(graph, sink, hub)
+        # the odd vertices are ordered by imbalance from negative to positive,
+        # so the first vertex is the most sink vertex and the last vertex is
+        # the most hub vertex. We will try to connect the sink vertex to the
+        # hub vertex by adding existing edges. If there is no path from the
+        # sink vertex to the hub vertex, it means the graph is not able to be
+        # converted to a Eulerian graph by adding existing edges.
+        tail = odd_vertices[0].attributes()["name"]
+        head = odd_vertices[-1].attributes()["name"]
+        path = shortest_path(graph, tail, head)
         if not path:
             # if no path from the sink vertex to the hub vertex, the graph is
             # - either a semi-eulerian graph, it has a Euler path, the sink and
             #   hub vertices are the start and end points
             # - or not able to be converted to a Eulerian graph by adding existing
             #   edges.
-            if is_eulerian(graph) == Eulerian.PATH:
-                if target == Eulerian.CIRCUIT:
-                    logging.warning(
-                        "The graph is semi-eulerian, there is no incoming edge on the hub"
-                        " vertex %s, and no outgoing edge on the sink vertex %s.",
-                        hub,
-                        sink,
-                    )
-                return Eulerian.PATH
-            logging.warning("The graph is not connected")
-            return Eulerian.NONE
+            eulerian_type = is_eulerian(graph)
+            if eulerian_type != target:
+                logging.warning(
+                    "The graph type is %s, cannot be converted to %s",
+                    eulerian_type,
+                    target,
+                )
+            return eulerian_type
 
-        # add arcs from the sink node to the hub node to make at least one node even
+        # add arcs from the sink-like node to the source-like node
         clone_path(graph, path)
 
 
@@ -224,12 +296,13 @@ class EdgeCover(Strategy):
             graph.delete_edges(self_circuit)
 
         if is_eulerian(graph) != Eulerian.CIRCUIT:
+            eliminate_endpoints(graph, sources=[start_vid])
             eulerize(graph)
 
-        self._euler_path(graph, start_vid)
-        self._populate_path()
+        euler_path = self._euler_path(graph, start_vid)
+        self._populate_path(euler_path)
 
-    def _euler_path(self, graph: Graph, start: int):
+    def _euler_path(self, graph: Graph, start: int) -> list[tuple[str, str, bool]]:
         """
         Find the Euler path in the graph, the graph should have Euler circle.
         Implement Hierholzer's algorithm.
@@ -240,41 +313,60 @@ class EdgeCover(Strategy):
         :type start: int
         """
         # Implement Hierholzer's algorithm to find the Euler path
-        stack: list[tuple[str, int]] = []  # the current walking path, store the
+        stack: list[tuple[str, int, bool]] = []  # the current walking path, store the
         # incoming edge and vertex ID, LIFO
         vertex = graph.vs[start]  # get the starting vertex
         edge_name = ""  # the incoming edge of the start vertex is empty
+        is_fake = True  # whether the incoming edge is fake, the start vertex is treated as a fake edge to simplify the algorithm, which will be removed in the final path
 
+        # the list of a tuple of edge name, vertex name and whether the edge is fake
+        euler_path: list[tuple[str, str, bool]] = []
         while stack or vertex:
             if vertex.degree(mode="out") > 0:
-                stack.append((edge_name, vertex.index))
+                stack.append((edge_name, vertex.index, is_fake))
                 edge = vertex.out_edges()[0]
                 edge_name = edge.attributes()["name"]
+                is_fake = edge.attributes().get("fake", False)
                 vertex = graph.vs[edge.target]
                 graph.delete_edges(edge.index)  # Remove the edge
             else:
                 # push the vertex and the incoming edge into the final path
                 # when there is no outgoing edge
-                self._path.append((edge_name, vertex.attributes()["name"]))
+                euler_path.append((edge_name, vertex.attributes()["name"], is_fake))
                 if stack:
-                    previous = stack.pop()
-                    edge_name = previous[0]
-                    vertex = graph.vs[previous[1]]
+                    predecessor = stack.pop()
+                    edge_name = predecessor[0]
+                    vertex = graph.vs[predecessor[1]]
+                    is_fake = predecessor[2]
                 else:
                     break
 
-    def _populate_path(self):
+        return euler_path
+
+    def _populate_path(self, euler_path: list[tuple[str, str, bool]]):
         """
         Convert the chain of tuples of event name and target state to a track of Arrows
         """
-        if len(self._path) < 2:
+        if len(euler_path) < 2:
             return
 
-        self._path.reverse()
-        _, source = self._path[0]
+        euler_path.reverse()
+        # debug the euler path
+        for edge_name, vertex_name, is_fake in euler_path:
+            logging.debug(
+                "edge: %s, vertex: %s, fake: %s", edge_name, vertex_name, is_fake
+            )
+
+        _, source, is_fake = euler_path[0]
         path = []
-        for edge, target in self._path[1:]:
-            arrow = Arrow(source, target, edge)
-            path.append(arrow)
-            source = target
-        self._paths.append(path)
+        for edge, target, is_fake in euler_path:
+            if is_fake:
+                # if the edge is fake, will terminate the current path and push it to the paths list, and start a new path from the target vertex
+                if path:
+                    self._paths.append(path)
+                path = []
+                source = target
+            else:
+                arrow = Arrow(source, target, edge)
+                path.append(arrow)
+                source = target

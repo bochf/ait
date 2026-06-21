@@ -1,6 +1,7 @@
 """This module tests Hierholzer's algorithm"""
 
 import logging
+import json
 import pytest
 from igraph import Graph
 
@@ -200,3 +201,17 @@ def test_travel_raises_unknown_state_for_missing_start(traveler):
 
     with pytest.raises(UnknownState):
         traveler.travel(state_machine, "missing")
+
+
+def test_edge_cover_non_euler():
+    """Test edge coverage on a non-Eulerian graph."""
+    state_machine = FsmImporter().from_dicts(
+        {"A": {"x": "B"}, "B": {"y": "C", "z": "D"}}
+    )
+    traveler = EdgeCover()
+    traveler.travel(state_machine, "A")
+    # The graph is not Eulerian, so the traveler should not be able to traverse all edges
+    tracks = traveler.tracks
+    assert len(tracks) == 2
+    assert [Arrow("A", "B", "x"), Arrow("B", "C", "y")] in tracks
+    assert [Arrow("A", "B", "x"), Arrow("B", "D", "z")] in tracks

@@ -1,5 +1,4 @@
 .venv
-.vscode
 logs
 *__pycache__
 *egg-info
@@ -8,3 +7,10 @@ docs/*.rst
 uv.lock
 .coverage
 .python-version
+.pytest_cache/
+
+# IDE files
+.idea
+.vscode
+.agents
+.codex
