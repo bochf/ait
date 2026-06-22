@@ -113,11 +113,15 @@ def clone_path(graph: Graph, path: list[Arrow]):
             abs(imbalance(v_from)),
             abs(imbalance(v_to)),
         )
+
         for _ in range(repeat):
             # copy the path until one of the vertex is balanced
             for arc in path:
+                eid = graph.get_eid(arc.tail, arc.head, directed=True, error=False)
+                edge_attr = graph.es[eid].attributes()
+                new_eid = graph.add_edge(arc.tail, arc.head, name=arc.name).index
+                graph.es[new_eid].update_attributes(edge_attr)
                 logging.info("add duplicate edge %s", arc)
-                graph.add_edge(arc.tail, arc.head, name=arc.name)
     except ValueError as exc:
         logging.warning("Error occurred: %s", exc)
 
@@ -145,6 +149,7 @@ def eliminate_endpoints(graph: Graph, sources: list[int] | list[str] = []):
         logging.warning(error_msg)
         raise ValueError(error_msg)
 
+    sink_vertices = [vtx for vtx in graph.vs if vtx.degree(mode="out") == 0]
     source_vertices: list[Graph.Vertex] = []
     if sources:
         for source in sources:
@@ -158,9 +163,20 @@ def eliminate_endpoints(graph: Graph, sources: list[int] | list[str] = []):
                 source_vertices.append(vertex)
             except (ValueError, KeyError):
                 raise ValueError(f"Specified source vertex {source} not in the graph.")
-            source_vertices.append(vertex)
-    else:
+        source_vertices.sort(key=lambda vtx: imbalance(vtx))
+    if source_vertices and sink_vertices:
+        # to make sure all the sink endpoints are connected to the source
+        # endpoints, we will duplicate the source endpoints in the list if
+        # there are more sink endpoints than source endpoints.
+        num_sink = len(sink_vertices)
+        num_source = len(source_vertices)
+        if num_sink > num_source:
+            source_vertices = source_vertices * (num_sink // num_source + 1)
+            source_vertices = source_vertices[:num_sink]
+    if not source_vertices:
+        # if no source vertex is specified, get all the source vertices
         source_vertices = [vtx for vtx in graph.vs if vtx.degree(mode="in") == 0]
+        source_vertices.sort(key=lambda vtx: imbalance(vtx))
 
     while True:
         # get all the odd vertices
@@ -171,8 +187,6 @@ def eliminate_endpoints(graph: Graph, sources: list[int] | list[str] = []):
             break
 
         # among all the odd vertices, we will first connect the source and sink vertices if there are any, then connect the rest of odd vertices. So we will get all the source and sink vertices first.
-        source_vertices.sort(key=lambda vtx: imbalance(vtx))
-        sink_vertices = [vtx for vtx in odd_vertices if vtx.degree(mode="out") == 0]
 
         if not source_vertices and not sink_vertices:
             # if a graph has no source and sink vertex, it is able to be converted to a Eulerian graph by repeating the existing edges.
@@ -262,7 +276,6 @@ class EdgeCover(Strategy):
     def __init__(self, self_circle=False):
         super().__init__()
         self._self_circle = self_circle
-        self._path = []
 
     def travel(self, state_machine: GraphWrapper, start: str | int):
         """
@@ -276,7 +289,6 @@ class EdgeCover(Strategy):
 
         graph = state_machine.graph.copy()
         self._paths.clear()
-        self._path.clear()
         if isinstance(start, str):
             try:
                 vertex = graph.vs.find(start)
@@ -351,13 +363,6 @@ class EdgeCover(Strategy):
             return
 
         euler_path.reverse()
-        # debug the euler path
-        for edge_name, vertex_name, is_fake in euler_path:
-            logging.debug(
-                "edge: %s, vertex: %s, fake: %s", edge_name, vertex_name, is_fake
-            )
-
-        _, source, is_fake = euler_path[0]
         path = []
         for edge, target, is_fake in euler_path:
             if is_fake:
@@ -370,3 +375,6 @@ class EdgeCover(Strategy):
                 arrow = Arrow(source, target, edge)
                 path.append(arrow)
                 source = target
+
+        if path:
+            self._paths.append(path)

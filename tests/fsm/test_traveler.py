@@ -214,3 +214,25 @@ def test_edge_cover_non_euler():
     assert len(tracks) == 2
     assert [Arrow("A", "B", "x"), Arrow("B", "C", "y")] in tracks
     assert [Arrow("A", "B", "x"), Arrow("B", "D", "z")] in tracks
+
+
+def test_edge_cover_multiple_paths():
+    # GIVEN
+    creator = FsmImporter()
+    state_machine = creator.from_csv("tests/fsm/data/oms.csv")
+    _dump_graph(state_machine, "oms")
+
+    # debug the graph
+    for vtx in state_machine.graph.vs:
+        logging.debug(
+            "vertex: %s, in-degree: %s", vtx.attributes()["name"], vtx.degree(mode="in")
+        )
+
+    traveler = EdgeCover()
+
+    # WHEN
+    traveler.travel(state_machine, "init")
+    logging.info("all paths: [")
+    for path in traveler.tracks:
+        logging.info("  %s", path)
+    logging.info("]")
