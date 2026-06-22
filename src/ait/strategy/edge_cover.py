@@ -8,7 +8,7 @@ than once.
 from enum import Enum
 import logging
 
-from igraph import Graph, Edge
+from igraph import Graph, Edge, Vertex
 
 from ait.graph_wrapper import Arrow, GraphWrapper, is_connected
 from ait.utils import shortest_path
@@ -33,28 +33,30 @@ class Eulerian(Enum):
     PATH = 2  # semi-eulerian graph
 
 
-def imbalance(vertex: Graph.Vertex) -> int:
+def imbalance(vertex: Vertex) -> int:
     """
     Get the imbalance of a vertex, defined as out_degree - in_degree
 
     :param vertex: the vertex to calculate the imbalance
-    :type vertex: Graph.Vertex
+    :type vertex: Vertex
     :return: the imbalance of the vertex
     :rtype: int
     """
+
     return vertex.degree(mode="out") - vertex.degree(mode="in")
 
 
-def get_odd_vertices(graph: Graph) -> list[Graph.Vertex]:
+def get_odd_vertices(graph: Graph) -> list[Vertex]:
     """
     Get the odd vertices in the graph, which have imbalance != 0
 
     :param graph: the graph to find the odd vertices
     :type graph: Graph
     :return: the list of odd vertices sorted by imbalance from negative to positive
-    :rtype: list[Graph.Vertex]
+    :rtype: list[Vertex]
     :raises ValueError: If the sum of imbalance of all vertices is not 0
     """
+
     odd_vertices = [vtx for vtx in graph.vs if imbalance(vtx) != 0]
     if sum(imbalance(vtx) for vtx in odd_vertices) != 0:
         raise ValueError("The sum of imbalance of all vertices should be 0")
@@ -150,7 +152,7 @@ def eliminate_endpoints(graph: Graph, sources: list[int] | list[str] = []):
         raise ValueError(error_msg)
 
     sink_vertices = [vtx for vtx in graph.vs if vtx.degree(mode="out") == 0]
-    source_vertices: list[Graph.Vertex] = []
+    source_vertices: list[Vertex] = []
     if sources:
         for source in sources:
             try:
