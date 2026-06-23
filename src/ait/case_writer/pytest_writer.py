@@ -5,7 +5,6 @@ generate pytest scripts
 import logging
 import os
 import datetime
-import pprint
 import textwrap
 import black
 
@@ -13,14 +12,6 @@ from ait.interface import CaseWriter, SUT
 from ait.utils import Arrow
 
 # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals,too-few-public-methods
-
-
-def _safe_repr(value) -> str:
-    """
-    Serialize *value* to a string that is valid Python source and safe to embed
-    in a generated script.
-    """
-    return pprint.pformat(value, width=88, sort_dicts=False)
 
 
 class PytestWriter(CaseWriter):
@@ -109,9 +100,6 @@ class PytestWriter(CaseWriter):
 
     def _generate_test_class(self, class_name: str, test_environment: dict):
         sut_class = self._sut.__class__
-        states_src = _safe_repr(self._states)
-        results_src = _safe_repr(self._results)
-        env_src = _safe_repr(test_environment)
         class_str = f'''
         class {class_name}:
             """
@@ -125,11 +113,11 @@ class PytestWriter(CaseWriter):
                 create the SUT object
                 store the states, events and the expected test result
                 """
-                cls._test_environment = {env_src}
+                cls._test_environment = {test_environment}
                 cls._sut = {sut_class.__qualname__}(cls._test_environment)
-                cls._states = {states_src}
+                cls._states = {self._states}
                 cls._events = cls._sut.generate_events()
-                cls._results = {results_src}
+                cls._results = {self._results}
 
             def setup_method(self):
                 """
