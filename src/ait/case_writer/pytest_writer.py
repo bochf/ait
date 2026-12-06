@@ -2,6 +2,7 @@
 generate pytest scripts
 """
 
+import ast
 import logging
 import os
 import datetime
@@ -12,6 +13,28 @@ from ait.interface import CaseWriter, SUT
 from ait.utils import Arrow
 
 # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals,too-few-public-methods
+
+
+def _literal_source(value, what: str) -> str:
+    """
+    Return Python source for *value*, raising ValueError unless it is a plain
+    literal that evaluates back to an equal value in the generated script.
+    """
+    source = repr(value)
+    try:
+        round_trip = ast.literal_eval(source)
+    except (ValueError, SyntaxError) as err:
+        raise ValueError(
+            f"{what} is not a Python literal and cannot be embedded in a test script: {source}"
+        ) from err
+    if round_trip != value:
+        raise ValueError(f"{what} does not round-trip as a Python literal: {source}")
+    return source
+
+
+def _docstring_text(text: str) -> str:
+    """Escape *text* so it can sit on one line inside a triple-quoted docstring."""
+    return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
 
 
 class PytestWriter(CaseWriter):
@@ -47,12 +70,18 @@ class PytestWriter(CaseWriter):
             location,
             tracks,
         )
+        tracks = [track for track in tracks if track]
         if not tracks:
             logging.warning("No execution path to test.")
             return
 
         sut_class = self._sut.__class__
         sut_name = sut_class.__qualname__
+        if sut_name != sut_class.__name__:
+            raise ValueError(
+                f"SUT class {sut_name} must be defined at module level to be imported "
+                "by the generated test script"
+            )
         test_environment = self._sut.env
 
         # doc string
@@ -65,10 +94,10 @@ class PytestWriter(CaseWriter):
         '''
         doc_string = textwrap.dedent(doc_string)
         for event_name in self._events.keys():
-            doc_string += f"\t{event_name}\n"
+            doc_string += f"\t{_docstring_text(str(event_name))}\n"
         doc_string += "\nThe test environment is:\n"
         for key, value in test_environment.items():
-            doc_string += f"\t{key}={value}\n"
+            doc_string += f"\t{_docstring_text(f'{key}={value}')}\n"
         doc_string += '\n"""\n'
 
         # import package
@@ -100,6 +129,9 @@ class PytestWriter(CaseWriter):
 
     def _generate_test_class(self, class_name: str, test_environment: dict):
         sut_class = self._sut.__class__
+        env_src = _literal_source(test_environment, "test environment")
+        states_src = _literal_source(self._states, "states")
+        results_src = _literal_source(self._results, "results")
         class_str = f'''
         class {class_name}:
             """
@@ -113,11 +145,11 @@ class PytestWriter(CaseWriter):
                 create the SUT object
                 store the states, events and the expected test result
                 """
-                cls._test_environment = {test_environment}
+                cls._test_environment = {env_src}
                 cls._sut = {sut_class.__qualname__}(cls._test_environment)
-                cls._states = {self._states}
+                cls._states = {states_src}
                 cls._events = cls._sut.generate_events()
-                cls._results = {self._results}
+                cls._results = {results_src}
 
             def setup_method(self):
                 """
@@ -156,10 +188,10 @@ class PytestWriter(CaseWriter):
         def {function_name}(self):
             """
             Test following steps:
-            {execution_path}
+            {_docstring_text(str(execution_path))}
             """
             # prepare
-            test_steps = {test_steps}
+            test_steps = {_literal_source(test_steps, "state and event names")}
 
             # GIVEN
             # make sure the current state of the service is the same as the
@@ -175,20 +207,20 @@ class PytestWriter(CaseWriter):
             target_state = test_steps[idx + 1]
             test_body_str += f"""
             # WHEN
-            event_name = "{event_name}"
+            event_name = {event_name!r}
             logging.info("Test Step: WHEN send event: %s", event_name)
             event = self._events[event_name]
             actual_result = event.fire(self._sut)
 
             # THEN
-            expected_result = self._results["{source_state}"][event_name]
-            expected_state = self._states["{target_state}"]
+            expected_result = self._results[{source_state!r}][event_name]
+            expected_state = self._states[{target_state!r}]
             logging.info("Test Step: THEN target state: %s, expected_result: %s", expected_state, expected_result)
 
             current_state = self._sut.state
             assert Matcher(expected_state) == current_state.value and Matcher(expected_result) == actual_result,\
                 "Test Step: FAILED "\
-                + self.step_detail("{source_state}", event_name, "{target_state}")\
+                + self.step_detail({source_state!r}, event_name, {target_state!r})\
                 + "\\nactual_state = " + str(current_state.value)\
                 + "\\nactual_result = " + str(actual_result)
 

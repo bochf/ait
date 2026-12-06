@@ -27,9 +27,10 @@ The modules form one pipeline. Most changes touch one stage, but the data shape 
 
 ## Generated code gotchas (`case_writer/pytest_writer.py`)
 
-- The output is built with f-strings and then passed through `black.format_str`. States and results dicts are interpolated with plain `{...}` (their `str()` is a valid literal), but state and event names go inside hand-written double quotes, so a name containing `"` or `\` breaks the script. When you touch this, prefer `!r` over hand-written quotes.
+- The output is built with f-strings and then passed through `black.format_str`. Embedded data (env, states, results, step lists) goes through `_literal_source`, which raises `ValueError` unless the repr round-trips with `ast.literal_eval`. Names go in with `!r`, and text in docstrings goes through `_docstring_text`. Never put values inside hand-written quotes.
+- `write_test_suite` skips empty tracks and requires the SUT class to be defined at module level, because the script imports it by name.
 - `Matcher` is a *partial*, one-way match: `Matcher(expected) == actual`. Dicts match when every expected key is present and its value matches recursively (extra keys in `actual` are fine). Lists and sets must have equal length and match element by element. A scalar compared with a different-typed container matches if `expected in actual` (for a dict, any key). Generated assertions depend on these semantics, so changes to `matcher.py` change every generated suite.
-- `tests/fsm/test_pytest_writer.py` imports private helpers from the writer. Keep the tests and the writer in sync when you add or remove a helper.
+- `tests/fsm/test_pytest_writer.py` renders a suite for a sample SUT, `exec`s the generated source, and runs its test methods. Change it along with any change to the generated output.
 
 ## Dependencies
 
