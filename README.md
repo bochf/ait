@@ -76,7 +76,7 @@ flowchart TD
     CA[\Write executable test scripts/]
     CB[\Write  human readable test scripts/]
     classDef ait-process fill: #f96
-    classDef test-script, stroke:green
+    classDef test-script stroke:green
 
     D-->A-->M
     D-->S-->M
@@ -120,7 +120,7 @@ flowchart TD
 
 ## Getting Started
 
-To use this framework for generating test cases for your system, you need to let the framework know how to model your specific SUT as an FSM. This means essentially implementing the interface as defined in [`interface.py`](ait/interface.py) by subclassing:
+To use this framework for generating test cases for your system, you need to let the framework know how to model your specific SUT as an FSM. This means implementing the interfaces in [`src/ait/interface.py`](src/ait/interface.py) by subclassing:
 
 - `SUT`
 - `State`
@@ -130,12 +130,110 @@ After this, you can write your test function which performs the following in seq
 
 - Create an instance of your `SUT` subclass
 - Create sample events, based on your `Event` subclass
-- Perform Characterization Testing by using [`Explorer`](ait/explorer.py)
+- Perform characterization testing by using [`Explorer`](src/ait/explorer.py)
 - (Optional) Exporting the discovered FSM to CSV or SVG files
-- Invoke the actual test case generation by a specific strategy such as [`NodeCover`](ait/strategy/node_cover.py) or [`EdgeCover`](ait/strategy/edge_cover.py)
+- Invoke test case generation with a strategy such as [`NodeCover`](src/ait/strategy/node_cover.py) or [`EdgeCover`](src/ait/strategy/edge_cover.py)
 
-Look at the few examples we provided for details:
+The repository includes sample FSM transition data in [`tests/fsm/data/`](tests/fsm/data/) and a sample SUT in [`tests/fsm/common.py`](tests/fsm/common.py).
 
-- [IB arbiters](example)
-- [Vending machine](example_vending_machine)
-- [Chat room](example_chat_room)
+## Installation and tests
+
+AIT requires Python 3.13 or newer. From a checkout, install the project and development dependencies with `uv`, then run the test suite:
+
+```bash
+uv sync --group dev
+uv run pytest
+```
+
+Run a focused test module when working on one area:
+
+```bash
+uv run pytest tests/fsm/test_explorer.py
+```
+
+## Modeling a system under test
+
+Implement `State`, `Event`, and `SUT` from `ait.interface`. A state must have a stable `name`, a `value` that describes observable state, equality behavior, and an `is_valid` property. `InvalidState` is provided for failed or rejected transitions; the explorer does not add invalid states to the graph.
+
+An event supplies a unique `name`, event `value`, `_build_request(args)`, and `fire(sut)`. `fire` should send the request through the SUT and return the response dictionary. The SUT's `state` property must reflect the state after the request. Implement `start()`, `reset()`, `process_request()`, `update_state()`, and `generate_events()` as required by the interface. `generate_events()` should return fresh event objects, because generated tests use those objects independently.
+
+AIT assumes deterministic behavior: applying the same event to the same state should always produce the same target state. A `Validator` may inspect each discovered `Transition` and raise `InvalidTransition` when it violates domain rules.
+
+## Discovering an FSM and generating tests
+
+The following is the typical flow for a concrete SUT. `MySUT` must be importable from a module and accept an options dictionary in its constructor; these requirements allow the generated pytest file to import and instantiate it.
+
+```python
+from ait.case_writer.pytest_writer import PytestWriter
+from ait.explorer import Explorer
+from ait.fsm_exporter import FsmExporter
+from ait.strategy.edge_cover import EdgeCover
+
+sut = MySUT({"endpoint": "http://localhost"})
+initial_state = sut.start()
+events = sut.generate_events()
+
+explorer = Explorer(sut, events)
+explorer.explore(initial_state)
+graph = explorer.state_machine
+
+transitions, states, _event_details, results = FsmExporter(graph).to_dict()
+strategy = EdgeCover()
+strategy.travel(graph, initial_state.name)
+
+PytestWriter(sut, events, states, transitions, results).write_test_suite(
+    "generated_tests", "generated", strategy.tracks
+)
+```
+
+`Explorer` applies each event to each reachable valid state until all state/event pairs have been determined. It raises `RuntimeError` if an already-observed state/event pair produces a different target state. Export the graph with `FsmExporter` when you need CSV or SVG output:
+
+```python
+exporter = FsmExporter(graph)
+exporter.to_csv("logs/discovered.csv", detail=True)
+exporter.to_svg("logs/discovered.svg")
+```
+
+`NodeCover` creates tracks intended to visit reachable states; `EdgeCover` creates tracks intended to cover transitions and may repeat transitions to connect a walk. Both strategies expose their paths as `tracks`, a list of lists of `Arrow` objects. `EdgeCover` excludes self-loops by default; pass `self_circle=True` to include them.
+
+Generated tests compare actual states and event outputs with the values captured during exploration. They use `Matcher`, which performs a one-way partial match: expected dictionaries may omit actual keys, while lists and sets must match in length and order of iteration.
+
+## Importing an existing FSM
+
+An FSM can be loaded from dictionaries or CSV files instead of being discovered by `Explorer`. The transition CSV requires a `S_source` column and event columns prefixed with `E_`. Optional state and event detail files use `Name,Detail` columns; detail values are parsed as JSON when possible and otherwise kept as strings. An optional output matrix uses the same layout as the transition matrix.
+
+```python
+from ait.fsm_importer import FsmImporter
+
+graph = FsmImporter().from_csv(
+    "tests/fsm/data/example_transitions.csv",
+    states="tests/fsm/data/example_states.csv",
+    events="tests/fsm/data/example_events.csv",
+    result_file="tests/fsm/data/example_output.csv",
+)
+```
+
+The dictionary form maps source-state names to event/target-state mappings:
+
+```python
+graph = FsmImporter().from_dicts(
+    {"Idle": {"start": "Running"}, "Running": {"stop": "Idle"}}
+)
+```
+
+## Package reference
+
+| Module | Purpose |
+| --- | --- |
+| `ait.interface` | Abstract contracts and data types: `State`, `InvalidState`, `Event`, `SUT`, `Transition`, `Validator`, and `CaseWriter`. |
+| `ait.explorer` | Discovers reachable FSM states and transitions by firing events on a SUT. |
+| `ait.graph_wrapper` | `Arrow` and `GraphWrapper`, the named-state interface over a directed `igraph.Graph`. |
+| `ait.fsm_importer` | Loads FSMs from transition dictionaries or CSV files. |
+| `ait.fsm_exporter` | Exports graph transitions/details/results to dictionaries, CSV, SVG, or PDF. |
+| `ait.strategy.strategy` | Base class for traversal strategies; paths are available through `tracks`. |
+| `ait.strategy.node_cover` | Builds traversal tracks to visit reachable states. |
+| `ait.strategy.edge_cover` | Builds traversal tracks to cover graph edges. |
+| `ait.case_writer.pytest_writer` | Writes pytest test scripts from a SUT, expected FSM data, and strategy tracks. |
+| `ait.matcher` | Implements the partial expected-versus-actual comparison used by generated tests. |
+| `ait.utils` | Graph utilities, including shortest-path conversion to `Arrow` objects. |
+| `ait.errors` | Domain exceptions: `UnknownState`, `UnknownEvent`, and `InvalidTransition`. |
